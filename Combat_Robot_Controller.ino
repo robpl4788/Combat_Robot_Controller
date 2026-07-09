@@ -1,31 +1,42 @@
 
 #include "led.h"
-#include "drivetrain.h"
 #include "channel.h"
+#include "motor.h"
 
 LED led;
-DRIVETRAIN drivetrain;
-const int channel_1_pin = 0;
-const int channel_2_pin = 16;
+const int channel_1_pin = 1;
+const int channel_2_pin = 0;
+const int channel_3_pin = 16;
 // const int channel_4_pin = 15;
 
 
-CHANNEL steer(channel_1_pin);
-CHANNEL drive(channel_2_pin);
+CHANNEL steer_channel(channel_1_pin);
+CHANNEL drive_channel(channel_2_pin);
+CHANNEL lift_channel(channel_3_pin);
 // CHANNEL channel_4(channel_4_pin);
+
+MOTOR left_motor(10, 9);
+MOTOR right_motor(8, 7);
+MOTOR lift_motor(11, 12);
 
 // the setup function runs once when you press reset or power the board
 void setup() {
   led.begin();
-  drivetrain.begin();
 
-  steer.begin();
-  drive.begin(); 
+  steer_channel.begin();
+  drive_channel.begin();
+  lift_channel.begin();
   // channel_4.begin();
 
-  attachInterrupt(digitalPinToInterrupt(channel_1_pin), []() { steer.channel_pin_change(); }, CHANGE);
-  attachInterrupt(digitalPinToInterrupt(channel_2_pin), []() { drive.channel_pin_change(); }, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(channel_1_pin), []() { steer_channel.channel_pin_change(); }, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(channel_2_pin), []() { drive_channel.channel_pin_change(); }, CHANGE);
+  attachInterrupt(digitalPinToInterrupt(channel_3_pin), []() { lift_channel.channel_pin_change(); }, CHANGE);
   // attachInterrupt(digitalPinToInterrupt(channel_4_pin), []() { channel_4.channel_pin_change(); }, CHANGE);
+  
+  left_motor.begin(false);
+  right_motor.begin(true);
+  lift_motor.begin(false);
+  
   Serial.swap(1);
   Serial.begin(9600);
   Serial.println("Combat Robot Controller Initialized");
@@ -36,27 +47,37 @@ void setup() {
 
 // the loop function runs over and over again forever
 void loop() {
-  if (steer.data_valid() and drive.data_valid() ) {
+  if (steer_channel.data_valid() and drive_channel.data_valid() ) {
     led.green();
-    int left =  drive.read_channel() + steer.read_channel();
-    int right = drive.read_channel() - steer.read_channel();
-    
-    left = constrain(left, -255, 255);
-    right = constrain(right, -255, 255);
+    int left_speed =  drive_channel.read_channel() + steer_channel.read_channel();
+    int right_speed = drive_channel.read_channel() - steer_channel.read_channel();
+    int lift_speed = lift_channel.read_channel();
+
+
     Serial.println("Left: ");
-    Serial.println(left);
+    Serial.println(left_speed);
     Serial.println("Right: ");
-    Serial.println(right);
+    Serial.println(right_speed);
+    Serial.println("Lift: ");
+    Serial.println(lift_speed);
 
 
-    drivetrain.drive(left, right);
+    left_motor.set_speed(left_speed);
+    right_motor.set_speed(right_speed);
+    lift_motor.set_speed(lift_speed);
+
+
     Serial.println("----");
 
 
   } else {
 
     led.red();
-    drivetrain.stop();
+
+    left_motor.stop();
+    right_motor.stop();
+    lift_motor.stop();
+
     Serial.println("Stop: ");
 
     Serial.println("----");
