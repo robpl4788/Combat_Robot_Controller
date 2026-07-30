@@ -6,9 +6,9 @@ class LED
 private:
     enum color
     {
-        RED = 3,
-        GREEN = 4,
-        BLUE = 5,
+        RED = 15,
+        GREEN = 16,
+        BLUE = 0,
     };
 public:
     void begin();
